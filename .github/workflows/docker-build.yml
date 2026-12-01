@@ -10,6 +10,8 @@ jobs:
   validate-and-build:
     runs-on: ubuntu-latest
     name: Build & Validate Docker Images
+    env:
+      IMAGE_TAG: ${{ github.run_number }}
 
     steps:
       - name: Checkout code
@@ -23,8 +25,13 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
-      - name: Run Unit Tests
+      - name: Run Api Unit Tests
         run: dotnet test Tests/Api.UnitTests/Api.UnitTests.csproj --verbosity minimal --logger "console;verbosity=detailed"
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+      - name: Run Web Unit Tests
+        run: dotnet test Tests/Web.UnitTests/Web.UnitTests.csproj --verbosity minimal --logger "console;verbosity=detailed"
         env:
           DOTNET_CLI_TELEMETRY_OPTOUT: 1
 
@@ -40,32 +47,48 @@ jobs:
         run: |
           docker build \
             -f Api/Dockerfile \
-            -t potter-api:1.0 \
+            -t potter-api:${IMAGE_TAG} \
             --progress=plain \
             .
           echo "✓ Api image built successfully"
-          docker images potter-api:1.0
+          docker images potter-api:${IMAGE_TAG}
 
       - name: Build Web Docker image
         run: |
           docker build \
             -f Web/Dockerfile \
-            -t potter-web:1.0 \
+            -t potter-web:${IMAGE_TAG} \
             --progress=plain \
             .
           echo "✓ Web image built successfully"
-          docker images potter-web:1.0
+          docker images potter-web:${IMAGE_TAG}
 
       - name: Validate full docker-compose configuration
         run: |
           docker compose --env-file .env.ci config > /dev/null
           echo "✓ Full docker-compose configuration is valid"
 
+      - name: Integration test (Web -> Api by service name)
+        run: |
+          docker compose --env-file .env.ci up -d --build
+          echo "Waiting for Api to answer from the Web container..."
+          for i in $(seq 1 30); do
+            if docker exec potter-web curl -fs http://api:8000/health; then
+              echo ""
+              echo "✓ Web -> Api by service name OK"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Web could not reach Api after 60s"
+          docker compose --env-file .env.ci logs api
+          exit 1
+
       - name: Check image sizes
         run: |
           echo "=== Image Sizes ==="
-          docker images potter-api:1.0 --format="table {{.Repository}}:{{.Tag}}\t{{.Size}}"
-          docker images potter-web:1.0 --format="table {{.Repository}}:{{.Tag}}\t{{.Size}}"
+          docker images potter-api:${IMAGE_TAG} --format="table {{.Repository}}:{{.Tag}}\t{{.Size}}"
+          docker images potter-web:${IMAGE_TAG} --format="table {{.Repository}}:{{.Tag}}\t{{.Size}}"
           echo ""
           echo "✓ Images built and validated"
 
@@ -78,8 +101,9 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          echo "Cleaning up built images..."
-          docker rmi potter-api:1.0 potter-web:1.0 || true
+          echo "Cleaning up containers and built images..."
+          docker compose --env-file .env.ci down || true
+          docker rmi potter-api:${IMAGE_TAG} potter-web:${IMAGE_TAG} || true
           echo "✓ Cleanup completed"
 
   summary:
@@ -93,11 +117,12 @@ jobs:
         run: |
           if [ "${{ needs.validate-and-build.result }}" == "success" ]; then
             echo "✅ All validations passed!"
-            echo "- Unit Tests: ✓ Passed"
+            echo "- Api Unit Tests: ✓ Passed"
+            echo "- Web Unit Tests: ✓ Passed"
             echo "- docker-compose.yml syntax: ✓ Valid"
             echo "- Api Docker image: ✓ Built"
             echo "- Web Docker image: ✓ Built"
-            echo "- Configuration: ✓ Valid"
+            echo "- Integration (Web -> Api /health): ✓ Passed"
           else
             echo "❌ Build validation failed!"
             exit 1
