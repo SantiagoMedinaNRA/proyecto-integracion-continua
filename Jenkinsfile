@@ -84,6 +84,8 @@ pipeline {
             sh '''
                 docker compose --env-file .env.ci down 2>/dev/null || true
                 echo "[CLEANUP] Docker compose cleaned up"
+                docker image rm ${API_IMAGE} ${WEB_IMAGE} 2>/dev/null || true
+                echo "[CLEANUP] Build images removed"
             '''
         }
         
