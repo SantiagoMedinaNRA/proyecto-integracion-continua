@@ -1,6 +1,6 @@
 // ======================================================================
 // Pipeline Declarativo - Potter Academy CI/CD
-// Stages: Checkout, Build, Test, Post
+// Stages: Checkout, Build, Test, Publish, Post
 // ======================================================================
 
 pipeline {
@@ -13,8 +13,9 @@ pipeline {
     }
     
     environment {
-        API_IMAGE = "potter-api:${env.BUILD_NUMBER}"
-        WEB_IMAGE = "potter-web:${env.BUILD_NUMBER}"
+        VERSION = "1.0.2"
+        API_IMAGE = "sanmedi27/potter-api:${VERSION}.${env.BUILD_NUMBER}"
+        WEB_IMAGE = "sanmedi27/potter-web:${VERSION}.${env.BUILD_NUMBER}"
     }
     
     stages {
@@ -74,6 +75,27 @@ pipeline {
                     docker compose --env-file .env.ci logs api
                     exit 1
                 '''
+            }
+        }
+
+        stage('Publish') {
+            when {
+                expression {
+                    env.GIT_BRANCH == 'origin/main' || env.GIT_BRANCH == 'main'
+                }
+            }
+            steps {
+                echo "[PUBLISH] Publishing images to Docker Hub..."
+                script {
+                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-jenkins') {
+                        echo "[PUBLISH] Pushing ${API_IMAGE}"
+                        docker.image(env.API_IMAGE).push()
+
+                        echo "[PUBLISH] Pushing ${WEB_IMAGE}"
+                        docker.image(env.WEB_IMAGE).push()
+                    }
+                }
+                echo "[PUBLISH] Images published successfully"
             }
         }
     }
