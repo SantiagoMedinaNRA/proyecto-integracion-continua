@@ -14,8 +14,8 @@ pipeline {
     
     environment {
         VERSION = "1.0.2"
-        API_IMAGE = "sanmedi27/potter-api:${VERSION}.${env.BUILD_NUMBER}"
-        WEB_IMAGE = "sanmedi27/potter-web:${VERSION}.${env.BUILD_NUMBER}"
+        API_IMAGE = "sanmedi27/potter-api:${VERSION}.${env.BUILD_NUMBER}-jenkins"
+        WEB_IMAGE = "sanmedi27/potter-web:${VERSION}.${env.BUILD_NUMBER}-jenkins"
     }
     
     stages {
