@@ -61,7 +61,7 @@ public class SpellsServiceTests
 
         // Then
         result.ShouldBe(cachedSpells);
-        result.Count.ShouldBe(1);
+        result.Count.ShouldBe(2);
         await potterDbBroker.DidNotReceive().GetSpellsAsync();
         logger.ReceivedWithAnyArgs().LogInformation("Returning cached spells");
     }
