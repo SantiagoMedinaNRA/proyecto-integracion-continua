@@ -124,4 +124,19 @@ public class SpellsServiceTests
         await act.ShouldThrowAsync<Exception>();
         logger.ReceivedWithAnyArgs().LogError(Arg.Any<Exception>(), "Error retrieving spells");
     }
+
+    [Fact]
+    public async Task GetSpellByIdAsync_WhenBrokerThrows_LogsErrorAndRethrows()
+    {
+        // Given
+        var spellId = "spell-1";
+        cacheBroker.GetAsync<SpellDto>(Arg.Any<string>()).Returns((SpellDto?)null);
+        potterDbBroker.GetSpellByIdAsync(spellId).Returns<ValueTask<SpellDto>>(x => { throw new Exception("PotterDB unavailable"); });
+
+        // When & Then
+        var act = async () => await spellsService.GetSpellByIdAsync(spellId);
+        await act.ShouldThrowAsync<Exception>();
+        logger.ReceivedWithAnyArgs().LogError(Arg.Any<Exception>(), "Error retrieving spell {SpellId}", spellId);
+        await cacheBroker.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<SpellDto>());
+    }
 }
