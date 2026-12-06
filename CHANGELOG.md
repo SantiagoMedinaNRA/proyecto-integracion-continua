@@ -23,10 +23,14 @@ Commit hashes below refer to commits on `main`. Pull requests were merged with s
 
 ## [Unreleased]
 
-Third delivery: cloud CI services and image publishing. It becomes `1.0.2.0` when the delivery is closed.
+## [1.0.2.0] - 2026-12-06
+
+Third delivery: cloud CI services and image publishing.
 
 ### Added
 
+- `GetSpellByIdAsync_WhenBrokerThrows_LogsErrorAndRethrows` unit test, merged during the demonstration video (`13513ff`, #12).
+- This changelog (`5249f6c`, #11).
 - Jenkins `Publish` stage that pushes `potter-api` and `potter-web` to Docker Hub from `main`, using the Jenkins credential `dockerhub-jenkins` by ID (`0a57c1a`, #7).
 - CircleCI pipeline in `.circleci/config.yml` with build, unit tests, integration test and Docker Hub publish from `main` (`0eac6d2`, #8).
 - `Web.UnitTests` and the Web-to-Api integration check in the GitHub Actions workflow (`32a01ed`, #6).
@@ -91,6 +95,7 @@ First delivery: the application and its containers.
 
 - `DOCKER.md`, and the README was restored to its previous state (`3996051`).
 
-[Unreleased]: https://github.com/SantiagoMedinaNRA/proyecto-integracion-continua/compare/v1.0.1.0...HEAD
+[Unreleased]: https://github.com/SantiagoMedinaNRA/proyecto-integracion-continua/compare/v1.0.2.0...HEAD
+[1.0.2.0]: https://github.com/SantiagoMedinaNRA/proyecto-integracion-continua/compare/v1.0.1.0...v1.0.2.0
 [1.0.1.0]: https://github.com/SantiagoMedinaNRA/proyecto-integracion-continua/compare/v1.0.0.0...v1.0.1.0
 [1.0.0.0]: https://github.com/SantiagoMedinaNRA/proyecto-integracion-continua/releases/tag/v1.0.0.0
